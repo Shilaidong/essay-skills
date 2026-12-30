@@ -7,7 +7,7 @@
 | local-team-windows 目录的程序 | 作用 |
 |---|---|
 | Install-Harness-Team.cmd | 安装或修复 Skill、配套 SDK、运行时及 MCP，随后执行真实模型与文件验收 |
-| Install-Local-Team.cmd | 同步 Windows Skill，升级受管的旧入口，保留服务和 MCP 配置 |
+| Install-Local-Team.cmd | 仅同步 `local-team-windows`，保留服务和 MCP 配置 |
 | Diagnose-Local-Team.cmd | 校验开发工具、官方 CLI、SDK、MCP 注册、ZCode 匹配与模型列表 |
 | Test-Local-Team.cmd | 做诊断，再实际验证三路并发、代码编写、PowerShell、同会话返工、子代理及授权的 Skill 和 MCP |
 | Rollback-Local-Team.cmd | 校验安装后文件未被改动，恢复最近一批受管文件，保留 Python 环境和历史任务 |

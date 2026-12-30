@@ -217,16 +217,6 @@ FILES = [
 ]
 SKILL_FILES = ["SKILL.md", "agents/openai.yaml", "scripts/harness.py"]
 SKILL_DEST = SKILL.parents[1]
-# Only migrate an unchanged entry previously managed by this Windows installer.
-LEGACY_ENTRY = """---
-name: local-team
-description: 兼容 Windows 上已有的 $local-team 命令。日常开发请使用 local-team-windows。
----
-
-# Local Team 兼容入口
-
-读取同级的 [Windows 版](../local-team-windows/SKILL.md)，按其授权和验收流程执行一次。
-""".encode("utf-8")
 BACKUPS = Path(os.environ["LOCALAPPDATA"]) / "LocalTeam/backups"
 MANIFEST = DEST / ".local-team-managed.json"
 MARKER = DEST / ".local-team-win"
@@ -258,8 +248,6 @@ def atomic(path, data):
 def targets():
     return {
         **{"service/" + n: DEST / n for n in FILES},
-        # Old backup records must still restore the original paths.
-        **{"skill/" + n: SKILL_DEST.with_name("local-team") / n for n in SKILL_FILES},
         **{"windows/" + n: SKILL_DEST / n for n in SKILL_FILES},
         "config": CONFIG,
         "manifest": MANIFEST,
@@ -270,10 +258,8 @@ def targets():
 def synchronize(skill_only=False):
     destinations = targets()
     owned = json.loads(MANIFEST.read_text("utf-8")) if MANIFEST.is_file() else {}
+    owned = {key: value for key, value in owned.items() if not key.startswith("skill/")}
     payload = {"windows/" + n: (HERE.parent / n).read_bytes() for n in SKILL_FILES}
-    legacy = "skill/SKILL.md"
-    if legacy in owned and digest(existing(destinations[legacy])) == owned[legacy]:
-        payload[legacy] = LEGACY_ENTRY
     if not skill_only:
         for n in FILES:
             source = n + ".in" if n == "skills/local-check/SKILL.md" else n
@@ -342,6 +328,9 @@ def rollback(folder=None):
     record = json.loads((folder / "changes.json").read_text("utf-8"))
     payload = {}
     for k, row in record.items():
+        # Backups made before the platform split may include the retired skill.
+        if k.startswith("skill/"):
+            continue
         path = destinations[k]
         check(
             path.resolve() == path.absolute() and digest(existing(path)) == row["after"],

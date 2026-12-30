@@ -54,19 +54,27 @@ class SkillInstallTests(unittest.TestCase):
         self.assertFalse(install.SKILL.exists())
         self.assertFalse(install.CONFIG.exists())
 
-    def test_upgrade_keeps_old_command_and_backup_paths(self):
-        old = b"old managed Windows entry"
-        install.atomic(self.legacy, old)
-        record = {"skill/SKILL.md": install.digest(old)}
+    def test_upgrade_drops_retired_skill(self):
+        record = {"skill/" + name: install.digest(b"old") for name in install.SKILL_FILES}
         install.atomic(install.MANIFEST, json.dumps(record).encode())
         backup = install.synchronize(skill_only=True)
-        self.assertIn("../local-team-windows/SKILL.md", self.legacy.read_text("utf-8"))
+        owned = json.loads(install.MANIFEST.read_bytes())
+        self.assertEqual(set(owned), {"windows/" + name for name in install.SKILL_FILES})
+        self.assertFalse(self.legacy.parent.exists())
         self.assertTrue(install.SKILL.is_file())
         self.assertFalse(install.CONFIG.exists())
         self.assertIsNone(install.synchronize(skill_only=True))
         install.rollback(backup)
-        self.assertEqual(self.legacy.read_bytes(), old)
+        self.assertFalse(self.legacy.parent.exists())
         self.assertFalse(install.SKILL.exists())
+
+    def test_old_backup_does_not_recreate_retired_skill(self):
+        install.atomic(self.legacy, b"old")
+        files = {"skill/SKILL.md": self.legacy, "windows/SKILL.md": self.windows / "SKILL.md"}
+        backup = install.commit(files, {"skill/SKILL.md": None, "windows/SKILL.md": b"new"})
+        install.rollback(backup)
+        self.assertFalse(self.legacy.exists())
+        self.assertFalse((self.windows / "SKILL.md").exists())
 
     def test_preserve_other_skills(self):
         install.atomic(self.legacy, b"custom local-team")
