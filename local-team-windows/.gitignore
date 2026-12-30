@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
+*.py[cod]
+*.log
+*.bak
+.env*
+access.json
+provider_config.json
+acceptance.json
+验收报告.md
+runs/
+backups/
+cli-home/
+.local-team-*

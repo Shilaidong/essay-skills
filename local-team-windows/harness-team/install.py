@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 DEST = HOME / ".codex/harness-team"
 CONFIG = HOME / ".codex/config.toml"
-SKILL = HOME / ".agents/skills/local-team/scripts/harness.py"
+SKILL = HOME / ".agents/skills/local-team-windows/scripts/harness.py"
 VERSION = "0.3.0rc2"
 TESTS = [
     ("只输出 17×23 的积", "391"),
@@ -217,6 +217,16 @@ FILES = [
 ]
 SKILL_FILES = ["SKILL.md", "agents/openai.yaml", "scripts/harness.py"]
 SKILL_DEST = SKILL.parents[1]
+# Only migrate an unchanged entry previously managed by this Windows installer.
+LEGACY_ENTRY = """---
+name: local-team
+description: 兼容 Windows 上已有的 $local-team 命令。日常开发请使用 local-team-windows。
+---
+
+# Local Team 兼容入口
+
+读取同级的 [Windows 版](../local-team-windows/SKILL.md)，按其授权和验收流程执行一次。
+""".encode("utf-8")
 BACKUPS = Path(os.environ["LOCALAPPDATA"]) / "LocalTeam/backups"
 MANIFEST = DEST / ".local-team-managed.json"
 MARKER = DEST / ".local-team-win"
@@ -248,7 +258,9 @@ def atomic(path, data):
 def targets():
     return {
         **{"service/" + n: DEST / n for n in FILES},
-        **{"skill/" + n: SKILL_DEST / n for n in SKILL_FILES},
+        # Old backup records must still restore the original paths.
+        **{"skill/" + n: SKILL_DEST.with_name("local-team") / n for n in SKILL_FILES},
+        **{"windows/" + n: SKILL_DEST / n for n in SKILL_FILES},
         "config": CONFIG,
         "manifest": MANIFEST,
         "marker": MARKER,
@@ -257,12 +269,17 @@ def targets():
 
 def synchronize(skill_only=False):
     destinations = targets()
-    payload = {"skill/" + n: (HERE.parents[1] / n).read_bytes() for n in SKILL_FILES}
+    owned = json.loads(MANIFEST.read_text("utf-8")) if MANIFEST.is_file() else {}
+    payload = {"windows/" + n: (HERE.parent / n).read_bytes() for n in SKILL_FILES}
+    legacy = "skill/SKILL.md"
+    if legacy in owned and digest(existing(destinations[legacy])) == owned[legacy]:
+        payload[legacy] = LEGACY_ENTRY
     if not skill_only:
-        payload.update({"service/" + n: (HERE / n).read_bytes() for n in FILES})
+        for n in FILES:
+            source = n + ".in" if n == "skills/local-check/SKILL.md" else n
+            payload["service/" + n] = (HERE / source).read_bytes()
         payload["marker"] = digest(payload["service/server.py"]).encode()
         payload["config"] = toml_config(existing(CONFIG) or b"", DEST)
-    owned = json.loads(MANIFEST.read_text("utf-8")) if MANIFEST.is_file() else {}
     if not skill_only and MARKER.exists() and (DEST / "server.py").exists():
         check(
             digest(existing(DEST / "server.py")) == MARKER.read_text().strip(),
@@ -273,6 +290,8 @@ def synchronize(skill_only=False):
         check(not path.is_symlink() and path.resolve() == path.absolute(), "安装路径含链接，已停止。")
         if key not in ("marker", "config"):
             prev = existing(path)
+            if key.startswith("windows/") and key not in owned and prev is not None:
+                check(prev == val, "保留未受管理的同名 Windows Skill 文件 " + path.name)
             if key in owned and prev is not None and prev != val:
                 check(digest(prev) == owned[key], "发现安装后的本地改动，已保留 " + path.name)
             owned[key] = digest(val)
@@ -459,7 +478,7 @@ def install():
     smoke()
     print("[5/5] 验证代码、终端、子代理和同会话返工。", flush=True)
     verify_tools()
-    print("已通过安装验收。新对话可直接使用 $local-team 测试子代理。")
+    print("已通过安装验收。新对话可直接使用 $local-team-windows 测试子代理。")
 
 
 if __name__ == "__main__":

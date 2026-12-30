@@ -1,13 +1,13 @@
 # Windows 本地开发团队
 
-在 Codex 新对话输入 `$local-team 测试子代理`。三题的预期结果是 `391`、`abc`、`2 5 9`。开发时说明项目目录、允许的修改和验收标准。比如“$local-team 在本项目的 src 和 tests 副本里修复空输入问题，运行测试，先给我看差异”。
+在 Codex 新对话输入 `$local-team-windows 测试子代理`。三题的预期结果是 `391`、`abc`、`2 5 9`。开发时说明项目目录、允许的修改和验收标准。比如“$local-team-windows 在本项目的 src 和 tests 副本里修复空输入问题，运行测试，先给我看差异”。
 
 ## 日常维护
 
-| local-team/windows 目录的程序 | 作用 |
+| local-team-windows 目录的程序 | 作用 |
 |---|---|
 | Install-Harness-Team.cmd | 安装或修复 Skill、配套 SDK、运行时及 MCP，随后执行真实模型与文件验收 |
-| Install-Local-Team.cmd | 仅同步 Skill 的三个受管文件 |
+| Install-Local-Team.cmd | 同步 Windows Skill，升级受管的旧入口，保留服务和 MCP 配置 |
 | Diagnose-Local-Team.cmd | 校验开发工具、官方 CLI、SDK、MCP 注册、ZCode 匹配与模型列表 |
 | Test-Local-Team.cmd | 做诊断，再实际验证三路并发、代码编写、PowerShell、同会话返工、子代理及授权的 Skill 和 MCP |
 | Rollback-Local-Team.cmd | 校验安装后文件未被改动，恢复最近一批受管文件，保留 Python 环境和历史任务 |
@@ -32,9 +32,9 @@ PowerShell 调用已安装 Skill，使用 UTF-8 标准输入。首次返回任�
 
 ```powershell
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$runner = Join-Path $HOME '.agents\skills\local-team\scripts\harness.py'
+$runner = Join-Path $HOME '.agents\skills\local-team-windows\scripts\harness.py'
 $job = @{task='只输出 17×23 的积';depth=0} | ConvertTo-Json -Compress | python -I -B -X utf8 $runner agent_spawn | ConvertFrom-Json
 @{id=$job.id;wait_seconds=120} | ConvertTo-Json -Compress | python -I -B -X utf8 $runner agent_result
 ```
 
-完整客户端仍以 MCP 为首选。若旧对话缓存了旧参数列表，使用上述备用入口或新开对话。macOS 和 Linux 继续使用原服务与 Skill 中的 python3 命令。本目录 Windows 服务使用 Win32 作业对象与文件锁，勿复制去覆盖 Mac 的服务。
+完整客户端仍以 MCP 为首选。若旧对话缓存了旧参数列表，使用上述备用入口或新开对话。本目录 Windows 服务使用 Win32 作业对象与文件锁，勿复制去覆盖 Mac 的服务。

@@ -14,6 +14,70 @@ import windows_host
 P = pathlib.Path
 
 
+class SkillInstallTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = P(tmp.name).resolve()
+        service = root / ".codex/harness-team"
+        skills = root / ".agents/skills"
+        self.windows = skills / "local-team-windows"
+        self.legacy = skills / "local-team/SKILL.md"
+        self.mac = skills / "local-team-mac/SKILL.md"
+        self.enterContext(
+            patch.multiple(
+                install,
+                HOME=root,
+                DEST=service,
+                CONFIG=root / ".codex/config.toml",
+                SKILL_DEST=self.windows,
+                SKILL=self.windows / "scripts/harness.py",
+                BACKUPS=root / "backups",
+                MARKER=service / ".local-team-win",
+                MANIFEST=service / ".local-team-managed.json",
+            )
+        )
+        install.atomic(self.mac, b"existing Mac skill")
+
+    def tearDown(self):
+        self.assertEqual(self.mac.read_bytes(), b"existing Mac skill")
+
+    def test_clean_install_and_rollback(self):
+        backup = install.synchronize()
+        self.assertIn("name: local-team-windows\n", (self.windows / "SKILL.md").read_text("utf-8"))
+        self.assertIn("$local-team-windows ", (self.windows / "agents/openai.yaml").read_text("utf-8"))
+        self.assertTrue(install.SKILL.is_file())
+        self.assertTrue((install.DEST / "skills/local-check/SKILL.md").is_file())
+        self.assertFalse(self.legacy.exists())
+        self.assertIsNone(install.synchronize())
+        install.rollback(backup)
+        self.assertFalse(install.SKILL.exists())
+        self.assertFalse(install.CONFIG.exists())
+
+    def test_upgrade_keeps_old_command_and_backup_paths(self):
+        old = b"old managed Windows entry"
+        install.atomic(self.legacy, old)
+        record = {"skill/SKILL.md": install.digest(old)}
+        install.atomic(install.MANIFEST, json.dumps(record).encode())
+        backup = install.synchronize(skill_only=True)
+        self.assertIn("../local-team-windows/SKILL.md", self.legacy.read_text("utf-8"))
+        self.assertTrue(install.SKILL.is_file())
+        self.assertFalse(install.CONFIG.exists())
+        self.assertIsNone(install.synchronize(skill_only=True))
+        install.rollback(backup)
+        self.assertEqual(self.legacy.read_bytes(), old)
+        self.assertFalse(install.SKILL.exists())
+
+    def test_preserve_other_skills(self):
+        install.atomic(self.legacy, b"custom local-team")
+        install.synchronize(skill_only=True)
+        self.assertEqual(self.legacy.read_bytes(), b"custom local-team")
+        install.atomic(install.SKILL, b"edited")
+        with self.assertRaises(RuntimeError):
+            install.synchronize(skill_only=True)
+        self.assertEqual(install.SKILL.read_bytes(), b"edited")
+
+
 class Tests(unittest.TestCase):
     def test_gateway_selection(self):
         def entry(url, model="deepseek-flash"):

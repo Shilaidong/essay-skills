@@ -1,18 +1,14 @@
 # Local Team
 
-Codex 负责拆分任务、审查和验收。局域网中的 DeepSeek 通过官方 Harness CLI 执行命令、修改代码并递归派单。
+按运行 Harness 的主机选择一个版本。Codex 负责拆分、整合和验收。本地 DeepSeek 执行开发与测试。
 
-## Windows 安装
+| 主机 | 安装内容 | 新对话自检 |
+| --- | --- | --- |
+| macOS | 将 [local-team-mac](../local-team-mac) 放到 `~/.agents/skills/`，沿用 Mac 上已有的 Harness 服务 | `$local-team-mac 测试子代理` |
+| Windows | 按 [local-team-windows 安装说明](../local-team-windows/README.md) 安装或升级 | `$local-team-windows 测试子代理` |
 
-1. 下载或克隆仓库，保留整个 `local-team` 目录。准备 Windows x64、Python 3.11、PowerShell 7、Git、Node.js、npm 和 pnpm。
-2. 在 ZCode 中配置一个使用 `deepseek-flash` 的局域网服务。网关地址须为 `http://<局域网 IPv4>/v1`，并支持 Anthropic Messages。安装程序只接受一个匹配的授权配置。没有匹配项或匹配项不唯一时会停止。
-3. 双击 [Install-Harness-Team.cmd](windows/Install-Harness-Team.cmd)。程序安装 Skill、官方 dsh 和配套 Python SDK，注册 MCP，然后实际测试文件、终端和子代理。
-4. 在 Codex 新对话中输入 `$local-team 测试子代理`。预期三题结果依次为 `391`、`abc` 和 `2 5 9`。
+## 已有项目
 
-[诊断](windows/Diagnose-Local-Team.cmd) · [真实自检](windows/Test-Local-Team.cmd) · [权限、备份与维护说明](windows/harness-team/README.md)
+以前的 `$local-team` 和项目里的 `local-team/SKILL.md` 引用仍可使用。[兼容入口](SKILL.md) 优先选择同级目录下对应主机的版本。单独保留旧入口时也可直接调用原有服务。新安装只需对应的平台版。已有 Linux 用户可沿用兼容入口与原有 `python3` 服务。
 
-仅向可信的局域网网关发送获准的项目材料。Windows 的官方工作区写入限制不能完全隔离主机读取和网络连接。不要派发不可信代码，也不要把凭据、运行记录或完整个人目录提交到仓库。
-
-## macOS 和 Linux
-
-保留现有的 Harness 服务，按 [SKILL.md](SKILL.md) 中的原生命令调用。Windows 安装程序仅供 Windows 使用。
+两个平台使用不同的 Skill 名称和安装目录，各自调用本机的 `harness_team`。不要在不同系统间同步服务目录、虚拟环境、凭据或 MCP 的绝对路径。两端同时使用一台 DGX 时，各自的本地并发限制独立计数，实际共享模型服务容量。

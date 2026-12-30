@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Team · Windows"
+  short_description: "在 Windows 上调度本地 DeepSeek Harness 使用 PowerShell 开发和测试"
+  default_prompt: "使用 $local-team-windows 在 Windows 上指挥本地 DeepSeek 完成开发和测试，由你负责整合与验收。"

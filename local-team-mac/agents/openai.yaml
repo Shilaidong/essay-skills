@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Team · Mac"
+  short_description: "在 macOS 上调度本地 DeepSeek Harness 开发、递归派单和测试"
+  default_prompt: "使用 $local-team-mac 在 Mac 上指挥本地 DeepSeek 完成开发和测试，由你负责整合与验收。"

@@ -1,4 +1,4 @@
 interface:
-  display_name: "本地开发团队"
-  short_description: "调度本地 DeepSeek Harness 执行开发、递归派单和测试，Codex 负责架构、整合与验收"
-  default_prompt: "使用 $local-team 指挥本地 DeepSeek Harness 完成当前任务的实现和测试，你负责架构、整合与验收。"
+  display_name: "Local Team · 兼容入口"
+  short_description: "保留已有的 Local Team 调用，按主机选择对应的平台版本"
+  default_prompt: "使用 $local-team 按当前主机选择平台版本并测试子代理。"
